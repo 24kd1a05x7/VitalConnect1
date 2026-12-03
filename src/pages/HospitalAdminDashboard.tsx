@@ -56,6 +56,23 @@ export const HospitalAdminDashboard: React.FC = () => {
   const { t } = useLanguage();
   const { user, role, login, submitHospitalApplication, logout, refreshHospitalStatus } = useAuth();
 
+  // Institutional Verification Check (Enforces Approved Hospital Access)
+  const isInstitutionVerified = useMemo(() => {
+    if (!user) return false;
+    if (role === 'platform_admin') return true;
+    if (user.status !== 'active') return false;
+    // Authenticated hospital accounts with approved status
+    if (user.institutionName) return true;
+    if (!user.institutionId) return false;
+    const inst = db.getInstitutions().find(i => i.id === user.institutionId);
+    return inst ? inst.verificationStatus === 'verified' : false;
+  }, [user, role]);
+
+  const hasFullAccess = !!user && 
+    (role === 'hospital_admin' || role === 'hospital_reviewer' || role === 'platform_admin') &&
+    user.status === 'active' &&
+    isInstitutionVerified;
+
   // Status check state for pending hospital approvals
   const [isRefreshingStatus, setIsRefreshingStatus] = useState(false);
   const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
@@ -129,23 +146,6 @@ export const HospitalAdminDashboard: React.FC = () => {
   const [appSubmitLoading, setAppSubmitLoading] = useState(false);
   const [appSubmitSuccess, setAppSubmitSuccess] = useState<HospitalApplication | null>(null);
   const [appSubmitError, setAppSubmitError] = useState<string | null>(null);
-
-  // Institutional Verification Check (Enforces Approved Hospital Access)
-  const isInstitutionVerified = useMemo(() => {
-    if (!user) return false;
-    if (role === 'platform_admin') return true;
-    if (user.status !== 'active') return false;
-    // Authenticated hospital accounts with approved status
-    if (user.institutionName) return true;
-    if (!user.institutionId) return false;
-    const inst = db.getInstitutions().find(i => i.id === user.institutionId);
-    return inst ? inst.verificationStatus === 'verified' : false;
-  }, [user, role]);
-
-  const hasFullAccess = !!user && 
-    (role === 'hospital_admin' || role === 'hospital_reviewer' || role === 'platform_admin') &&
-    user.status === 'active' &&
-    isInstitutionVerified;
 
   const scopeInstitutionId = role === 'platform_admin' ? undefined : (user?.institutionId || 'inst-2');
 
