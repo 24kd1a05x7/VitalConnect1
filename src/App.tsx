@@ -18,7 +18,10 @@ import { AdminDashboard } from './pages/AdminDashboard';
 
 export const AppContent: React.FC = () => {
   const getInitialTab = (): string => {
-    const path = window.location.pathname.replace(/^\//, '').split('/')[0];
+    const path = window.location.pathname
+      .replace(/^\/+|\/+$/g, '')
+      .split('/')[0]
+      .toLowerCase();
     const tabMap: Record<string, string> = {
       'types-of-donation': 'organs',
       'myths': 'quiz',
